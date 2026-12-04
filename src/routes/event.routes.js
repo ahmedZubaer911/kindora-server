@@ -163,6 +163,35 @@ router.get("/joined", verifyJWT, async (req, res) => {
   }
 });
 
+// GET: Fetch the latest 6 upcoming events (Public)
+router.get("/latest", async (req, res) => {
+  try {
+    const db = getDB();
+
+    const events = await db
+      .collection("events")
+      .find({
+        eventDate: { $gt: new Date() },
+      })
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      count: events.length,
+      events,
+    });
+  } catch (error) {
+    console.error("Failed to fetch latest events:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch latest events.",
+    });
+  }
+});
+
 // GET: Fetch a single event by ID (Public)
 router.get("/:id", async (req, res) => {
   try {
