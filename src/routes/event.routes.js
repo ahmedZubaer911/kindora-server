@@ -163,6 +163,50 @@ router.get("/joined", verifyJWT, async (req, res) => {
   }
 });
 
+// GET: Fetch community impact statistics (Public)
+router.get("/stats", async (req, res) => {
+  try {
+    const db = getDB();
+
+    const eventsCollection = db.collection("events");
+    const joinsCollection = db.collection("eventJoins");
+
+    const now = new Date();
+
+    const [totalEvents, upcomingEvents, completedEvents, totalParticipants] =
+      await Promise.all([
+        eventsCollection.countDocuments(),
+
+        eventsCollection.countDocuments({
+          eventDate: { $gt: now },
+        }),
+
+        eventsCollection.countDocuments({
+          eventDate: { $lte: now },
+        }),
+
+        joinsCollection.countDocuments(),
+      ]);
+
+    res.status(200).json({
+      success: true,
+      stats: {
+        totalEvents,
+        totalParticipants,
+        upcomingEvents,
+        completedEvents,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch community statistics:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch community statistics.",
+    });
+  }
+});
+
 // GET: Fetch the latest 6 upcoming events (Public)
 router.get("/latest", async (req, res) => {
   try {
