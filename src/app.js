@@ -1,9 +1,11 @@
-
-const express = require("express");
-const cors = require("cors");
+import express from "express";
+import cors from "cors";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./auth.js";
 
 const app = express();
 
+// Allow requests from the Next.js frontend
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
@@ -11,8 +13,13 @@ app.use(
   })
 );
 
+// Better Auth handler — must come before express.json()
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
+// Parse JSON for our other API routes
 app.use(express.json());
 
+// Basic routes
 app.get("/", (req, res) => {
   res.send("Kindora API is running!");
 });
@@ -24,4 +31,4 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-module.exports = app;
+export default app;

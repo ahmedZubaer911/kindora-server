@@ -1,0 +1,24 @@
+
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { jwt } from "better-auth/plugins";
+import { client } from "./config/db.js";
+
+const db = client.db(process.env.DB_NAME);
+
+export const auth = betterAuth({
+  database: mongodbAdapter(db, {
+    client,
+  }),
+
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+
+  trustedOrigins: [process.env.CLIENT_URL],
+
+  emailAndPassword: {
+    enabled: true,
+  },
+
+  plugins: [jwt()],
+});

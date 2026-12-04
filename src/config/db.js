@@ -1,11 +1,10 @@
+import { MongoClient } from "mongodb";
 
-const { MongoClient } = require("mongodb");
-
-const client = new MongoClient(process.env.MONGODB_URI);
+export const client = new MongoClient(process.env.MONGODB_URI);
 
 let db;
 
-const connectDB = async () => {
+export const connectDB = async () => {
   try {
     await client.connect();
 
@@ -20,12 +19,10 @@ const connectDB = async () => {
   }
 };
 
-const getDB = () => {
+export const getDB = () => {
   if (!db) {
     throw new Error("Database is not connected yet.");
   }
 
   return db;
 };
-
-module.exports = { connectDB, getDB };
