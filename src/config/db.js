@@ -10,7 +10,13 @@ export const connectDB = async () => {
 
     db = client.db(process.env.DB_NAME);
 
+    // Prevent duplicate registrations for the same event and user
+    await db
+      .collection("eventJoins")
+      .createIndex({ eventId: 1, userEmail: 1 }, { unique: true });
+
     console.log("MongoDB connected successfully!");
+    console.log("Event registration unique index is ready!");
 
     return db;
   } catch (error) {
