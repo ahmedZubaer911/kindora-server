@@ -128,6 +128,148 @@ router.get("/mine", verifyJWT, async (req, res) => {
   }
 });
 
+// GET: Fetch events joined by the logged-in user (Protected)
+router.get("/joined", verifyJWT, async (req, res) => {
+  try {
+    const db = getDB();
+
+    const joins = await db
+      .collection("eventJoins")
+      .find({ userEmail: req.user.email })
+      .toArray();
+
+    const eventIds = joins.map((join) => join.eventId);
+
+    const events = await db
+      .collection("events")
+      .find({ _id: { $in: eventIds } })
+      .toArray();
+
+    // Sort joined events by event date
+    events.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+
+    res.status(200).json({
+      success: true,
+      count: events.length,
+      events,
+    });
+  } catch (error) {
+    console.error("Failed to fetch joined events:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch joined events.",
+    });
+  }
+});
+
+// GET: Fetch a single event by ID (Public)
+router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID.",
+      });
+    }
+
+    const db = getDB();
+
+    const event = await db.collection("events").findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found.",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      event,
+    });
+  } catch (error) {
+    console.error("Failed to fetch event:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch event.",
+    });
+  }
+});
+
+// POST: Join an event (Protected)
+router.post("/:id/join", verifyJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userEmail = req.user.email;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID.",
+      });
+    }
+
+    if (!userEmail) {
+      return res.status(401).json({
+        success: false,
+        message: "User email not found.",
+      });
+    }
+
+    const db = getDB();
+
+    const event = await db.collection("events").findOne({
+      _id: new ObjectId(id),
+      eventDate: { $gt: new Date() },
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Upcoming event not found.",
+      });
+    }
+
+    const eventJoins = db.collection("eventJoins");
+
+    const existingJoin = await eventJoins.findOne({
+      eventId: new ObjectId(id),
+      userEmail,
+    });
+
+    if (existingJoin) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already joined this event.",
+      });
+    }
+
+    await eventJoins.insertOne({
+      eventId: new ObjectId(id),
+      userEmail,
+      joinedAt: new Date(),
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "You have successfully joined the event!",
+    });
+  } catch (error) {
+    console.error("Failed to join event:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to join event.",
+    });
+  }
+});
+
 // PUT: Update an event (Protected, owner only)
 router.put("/:id", verifyJWT, async (req, res) => {
   try {
