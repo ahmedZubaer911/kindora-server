@@ -1,21 +1,20 @@
+
 import "dotenv/config";
 
 import app from "./src/app.js";
 import { connectDB } from "./src/config/db.js";
 
-const PORT = process.env.PORT || 5000;
+// Wait until MongoDB is connected before accepting requests
+await connectDB();
 
-const startServer = async () => {
-  try {
-    await connectDB();
+// Start a local server only during local development
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 8000;
 
-    app.listen(PORT, () => {
-      console.log(`Kindora server running on port ${PORT}`);
-    });
-  } catch (error) {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-  }
-};
+  app.listen(PORT, () => {
+    console.log(`Kindora server running on port ${PORT}`);
+  });
+}
 
-startServer();
+// Export the Express app for Vercel
+export default app;
