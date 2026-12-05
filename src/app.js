@@ -4,6 +4,12 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth.js";
 import eventRoutes from "./routes/event.routes.js";
 
+import { connectDB } from "./config/db.js";
+
+console.log("Starting MongoDB connection...");
+await connectDB();
+console.log("MongoDB connection completed.");
+
 const app = express();
 
 // Allow requests from the Next.js frontend
