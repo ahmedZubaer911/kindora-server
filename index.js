@@ -1,7 +1,7 @@
 
 import "dotenv/config";
 
-import app from "./src/app.js";
+import app from "./src/express-app.js";
 import { connectDB } from "./src/config/db.js";
 
 // Wait until MongoDB is connected before accepting requests
